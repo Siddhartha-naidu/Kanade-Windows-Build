@@ -33,7 +33,7 @@ Native desktop performance built with Rust and Tauri for Windows, macOS, and Lin
   <a href="https://tauri.app"><img src="https://img.shields.io/badge/Tauri-v2-FFC131?style=flat-square&logo=tauri&logoColor=white" alt="Tauri" /></a>
   <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Rust-stable-CE422B?style=flat-square&logo=rust&logoColor=white" alt="Rust" /></a>
   <a href="https://svelte.dev"><img src="https://img.shields.io/badge/Svelte-5-FF3E00?style=flat-square&logo=svelte&logoColor=white" alt="Svelte" /></a>
-  <a href="https://github.com/kanadehq/kanade/stargazers"><img src="https://img.shields.io/github/stars/kanadehq/kanade?style=flat-square&color=ea580c" alt="Stars" /></a>
+  <a href="http://github.com/Siddhartha-naidu/Kanade-Windows-Build/issues"><img src="https://img.shields.io/github/stars/kanadehq/kanade?style=flat-square&color=ea580c" alt="Stars" /></a>
 </p>
 
 <p align="center">
@@ -118,7 +118,7 @@ Kanade is a fast, lightweight desktop music player built with Rust, Tauri, and S
 
 ## Installation
 
-Download ready-to-run release binaries for your operating system from the **[Releases](https://github.com/kanadehq/kanade/releases)** page.
+Download ready-to-run release binaries for your operating system from the **[Releases](http://github.com/Siddhartha-naidu/Kanade-Windows-Build/releases)** page.
 
 ### Linux
 
@@ -157,24 +157,8 @@ Kanade provides an interactive NSIS setup installer as well as a standalone MSI 
 
 - **NSIS Setup Installer (`.exe`)**:
   Recommended for desktop users. Download `kanade_<version>_x64-setup.exe` and run the installer. It configures Start Menu shortcuts, desktop icons, and automated self-updates.
-- **Windows Installer (`.msi`)**:
-  Recommended for enterprise or system-wide managed deployments. Double-click the `.msi` file or install via command line:
-  ```powershell
-  msiexec /i kanade_<version>_x64_en-US.msi
   ```
-
-### macOS
-
-Kanade supports Apple Silicon (M1/M2/M3/M4) devices running macOS 11.0 or higher:
-
-1. Download the `kanade_<version>_aarch64.dmg` disk image from [Releases](https://github.com/kanadehq/kanade/releases).
-2. Double-click the DMG to open it, and drag **Kanade** into your **Applications** folder.
-3. Launch Kanade from Spotlight or Launchpad.
-
-> [!NOTE]
-> If macOS Gatekeeper displays an unverified developer prompt on first launch, right-click (or Control-click) `Kanade.app`, select **Open**, and confirm by clicking **Open** in the dialog (or run `xattr -d com.apple.quarantine /Applications/Kanade.app` in Terminal).
-
----
+  
 
 ## Building from Source
 
@@ -192,7 +176,7 @@ Before building Kanade, ensure you have the following installed on your system:
   cargo install tauri-cli --version "^2"
   ```
 
-#### Platform Dependencies
+#### Platform Dependencies(Currently an Windows Version of kanade is released other OS versions will be released soon)
 
 - **Debian / Ubuntu / Linux Mint**:
   ```bash
@@ -217,7 +201,7 @@ Before building Kanade, ensure you have the following installed on your system:
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/kanadehq/kanade.git
+   git clone http://github.com/Siddhartha-naidu/Kanade-Windows-Build.git
    cd kanade
    ```
 
