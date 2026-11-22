@@ -157,7 +157,10 @@ Kanade provides an interactive NSIS setup installer as well as a standalone MSI 
 
 - **NSIS Setup Installer (`.exe`)**:
   Recommended for desktop users. Download `kanade_<version>_x64-setup.exe` and run the installer. It configures Start Menu shortcuts, desktop icons, and automated self-updates.
-  ```
+  
+```
+kanade_<version>_x64-setup.exe
+```
   
 
 ## Building from Source
