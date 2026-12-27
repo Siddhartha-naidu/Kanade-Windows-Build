@@ -10,7 +10,7 @@
 # Kanade
 
 <p align="center">
-  <img src="docs/kanade_icon.png" alt="Kanade logo" width="128" />
+  <img src="app-icon.png" alt="Kanade logo" width="120" />
 </p>
 
 <h2 align="center">The desktop music player built for people who want to own their listening experience.</h2>
