@@ -1015,7 +1015,7 @@ fn start_crossfade(decks: &Arc<Decks>, from: usize, fade: f64) {
     decks.preloaded.store(false, Ordering::Release);
     // Read before `fading` goes up, which is what lets a cancel bump it: taken afterwards, a
     // cancel landing in between would be captured as the current value and never noticed.
-    let gen = decks.fade_gen.load(Ordering::SeqCst);
+    let fade_gen = decks.fade_gen.load(Ordering::SeqCst);
     decks.fading.store(true, Ordering::Release);
     decks.active.store(1 - from, Ordering::SeqCst);
     video::deck_swapped(decks);
@@ -1056,7 +1056,7 @@ fn start_crossfade(decks: &Arc<Decks>, from: usize, fade: f64) {
             std::thread::sleep(FADE_STEP);
             // A pause, a seek or a skip landed. Stop writing volumes: by now one of these decks
             // is holding a track nobody asked for.
-            if decks.fade_gen.load(Ordering::SeqCst) != gen {
+            if decks.fade_gen.load(Ordering::SeqCst) != fade_gen {
                 cancelled = true;
                 break;
             }

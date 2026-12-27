@@ -1,0 +1,240 @@
+Microsoft (R) COFF/PE Dumper Version 14.52.37029.0
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+
+Dump of file src-tauri\libmpv-2.dll
+
+File Type: DLL
+
+  Section contains the following exports for libmpv-2.dll
+
+    00000000 characteristics
+           0 time date stamp
+        0.00 version
+           1 ordinal base
+         206 number of functions
+         206 number of names
+
+    ordinal hint RVA      name
+
+          1    0 03F26420 Java_java_awt_BDFontMetrics_charWidthN
+          2    1 03F26590 Java_java_awt_BDFontMetrics_charsWidthN
+          3    2 03F26380 Java_java_awt_BDFontMetrics_destroyFontN
+          4    3 03F25E50 Java_java_awt_BDFontMetrics_destroyN
+          5    4 03F25E90 Java_java_awt_BDFontMetrics_getFontFamilyAndStyleN
+          6    5 03F25D00 Java_java_awt_BDFontMetrics_initN
+          7    6 03F26110 Java_java_awt_BDFontMetrics_loadFontN
+          8    7 03F25B90 Java_java_awt_BDFontMetrics_resolveFontN
+          9    8 03F26480 Java_java_awt_BDFontMetrics_stringWidthN
+         10    9 03F25B80 Java_java_awt_BDFontMetrics_unloadFontConfigN
+         11    A 03F268D0 Java_java_awt_BDGraphics_drawStringN
+         12    B 03F24EB0 Java_org_videolan_Libbluray_cacheBdRomFileN
+         13    C 03F24500 Java_org_videolan_Libbluray_getAacsDataN
+         14    D 03F253B0 Java_org_videolan_Libbluray_getBdjoN
+         15    E 03F23690 Java_org_videolan_Libbluray_getPlaylistInfoN
+         16    F 03F23470 Java_org_videolan_Libbluray_getTitleInfosN
+         17   10 03F246A0 Java_org_videolan_Libbluray_getUOMaskN
+         18   11 03F25000 Java_org_videolan_Libbluray_listBdFilesN
+         19   12 03F24CD0 Java_org_videolan_Libbluray_readRegN
+         20   13 03F24950 Java_org_videolan_Libbluray_seekN
+         21   14 03F24B60 Java_org_videolan_Libbluray_selectAngleN
+         22   15 03F249E0 Java_org_videolan_Libbluray_selectPlaylistN
+         23   16 03F24C40 Java_org_videolan_Libbluray_selectRateN
+         24   17 03F24A80 Java_org_videolan_Libbluray_selectTitleN
+         25   18 03F24780 Java_org_videolan_Libbluray_setKeyInterestN
+         26   19 03F246F0 Java_org_videolan_Libbluray_setUOMaskN
+         27   1A 03F24860 Java_org_videolan_Libbluray_setVirtualPackageN
+         28   1B 03F24B70 Java_org_videolan_Libbluray_soundEffectN
+         29   1C 03F24C30 Java_org_videolan_Libbluray_tellTimeN
+         30   1D 03F254E0 Java_org_videolan_Libbluray_updateGraphicN
+         31   1E 03F24DB0 Java_org_videolan_Libbluray_writeRegN
+         32   1F 03F23360 Java_org_videolan_Logger_logN
+         33   20 00FBFC90 mpv_abort_async_command
+         34   21 00FC1A80 mpv_client_api_version
+         35   22 00FBD530 mpv_client_id
+         36   23 00FBD520 mpv_client_name
+         37   24 00FBF790 mpv_command
+         38   25 00FBFA70 mpv_command_async
+         39   26 00FBF950 mpv_command_node
+         40   27 00FBFC60 mpv_command_node_async
+         41   28 00FBF9B0 mpv_command_ret
+         42   29 00FBFA10 mpv_command_string
+         43   2A 00FBE250 mpv_create
+         44   2B 00FBE300 mpv_create_client
+         45   2C 00FBE350 mpv_create_weak_client
+         46   2D 00FBFF20 mpv_del_property
+         47   2E 00FBD7C0 mpv_destroy
+         48   2F 00FC2150 mpv_error_string
+         49   30 00FBEC30 mpv_event_name
+         50   31 00FC1A90 mpv_event_to_node
+         51   32 00FC2190 mpv_free
+         52   33 00FBF5B0 mpv_free_node_contents
+         53   34 00FC0200 mpv_get_property
+         54   35 00FC07D0 mpv_get_property_async
+         55   36 00FC0720 mpv_get_property_osd_string
+         56   37 00FC0670 mpv_get_property_string
+         57   38 00FC21A0 mpv_get_time_ns
+         58   39 00FC2220 mpv_get_time_us
+         59   3A 00FC1A10 mpv_get_wakeup_pipe
+         60   3B 00FC13B0 mpv_hook_add
+         61   3C 00FC1430 mpv_hook_continue
+         62   3D 00FBE3A0 mpv_initialize
+         63   3E 00FC1510 mpv_load_config_file
+         64   3F 00FC0980 mpv_observe_property
+         65   40 01067AF0 mpv_render_context_create
+         66   41 01067FC0 mpv_render_context_free
+         67   42 010689A0 mpv_render_context_get_info
+         68   43 01068200 mpv_render_context_render
+         69   44 010688D0 mpv_render_context_report_swap
+         70   45 01068970 mpv_render_context_set_parameter
+         71   46 010681B0 mpv_render_context_set_update_callback
+         72   47 01068920 mpv_render_context_update
+         73   48 00FBEB50 mpv_request_event
+         74   49 00FC1590 mpv_request_log_messages
+         75   4A 00FBF5C0 mpv_set_option
+         76   4B 00FBF6D0 mpv_set_option_string
+         77   4C 00FBFD40 mpv_set_property
+         78   4D 00FBFF90 mpv_set_property_async
+         79   4E 00FBFF70 mpv_set_property_string
+         80   4F 00FBD540 mpv_set_wakeup_callback
+         81   50 00FC2360 mpv_stream_cb_add_ro
+         82   51 00FBDC30 mpv_terminate_destroy
+         83   52 00FC0C60 mpv_unobserve_property
+         84   53 00FBD5A0 mpv_wait_async_requests
+         85   54 00FBEC50 mpv_wait_event
+         86   55 00FBF500 mpv_wakeup
+         87   56 03A11440 opus_decode
+         88   57 03A117A0 opus_decode24
+         89   58 03A11A00 opus_decode_float
+         90   59 03A0F990 opus_decoder_create
+         91   5A 03A11A50 opus_decoder_ctl
+         92   5B 03A11DB0 opus_decoder_destroy
+         93   5C 03A120D0 opus_decoder_dred_decode
+         94   5D 03A120E0 opus_decoder_dred_decode24
+         95   5E 03A120F0 opus_decoder_dred_decode_float
+         96   5F 03A116A0 opus_decoder_get_nb_samples
+         97   60 03A0F700 opus_decoder_get_size
+         98   61 03A0F720 opus_decoder_init
+         99   62 03A12090 opus_dred_alloc
+        100   63 03A12020 opus_dred_decoder_create
+        101   64 03A12070 opus_dred_decoder_ctl
+        102   65 03A12060 opus_dred_decoder_destroy
+        103   66 03A11FF0 opus_dred_decoder_get_size
+        104   67 03A12000 opus_dred_decoder_init
+        105   68 03A120A0 opus_dred_free
+        106   69 03A12080 opus_dred_get_size
+        107   6A 03A120B0 opus_dred_parse
+        108   6B 03A120C0 opus_dred_process
+        109   6C 0359DC70 opus_encode
+        110   6D 0359DF70 opus_encode24
+        111   6E 0359E250 opus_encode_float
+        112   6F 03596F00 opus_encoder_create
+        113   70 0359E3E0 opus_encoder_ctl
+        114   71 0359EE40 opus_encoder_destroy
+        115   72 03596B30 opus_encoder_get_size
+        116   73 03596B70 opus_encoder_init
+        117   74 029BE000 opus_get_version_string
+        118   75 02D98F10 opus_multistream_decode
+        119   76 02D991B0 opus_multistream_decode24
+        120   77 02D99470 opus_multistream_decode_float
+        121   78 02D98770 opus_multistream_decoder_create
+        122   79 02D98EE0 opus_multistream_decoder_ctl
+        123   7A 02D99B30 opus_multistream_decoder_destroy
+        124   7B 02D984E0 opus_multistream_decoder_get_size
+        125   7C 02D98510 opus_multistream_decoder_init
+        126   7D 029BCE20 opus_multistream_encode
+        127   7E 029BD060 opus_multistream_encode24
+        128   7F 029BD290 opus_multistream_encode_float
+        129   80 029BB7C0 opus_multistream_encoder_create
+        130   81 029BD8E0 opus_multistream_encoder_ctl
+        131   82 029BD910 opus_multistream_encoder_destroy
+        132   83 029BAAF0 opus_multistream_encoder_get_size
+        133   84 029BAD00 opus_multistream_encoder_init
+        134   85 035A0070 opus_multistream_packet_pad
+        135   86 035A0180 opus_multistream_packet_unpad
+        136   87 029BB910 opus_multistream_surround_encoder_create
+        137   88 029BAB20 opus_multistream_surround_encoder_get_size
+        138   89 029BB270 opus_multistream_surround_encoder_init
+        139   8A 03A113F0 opus_packet_get_bandwidth
+        140   8B 03A11430 opus_packet_get_nb_channels
+        141   8C 03A11DC0 opus_packet_get_nb_frames
+        142   8D 03A11E00 opus_packet_get_nb_samples
+        143   8E 03A12D60 opus_packet_get_samples_per_frame
+        144   8F 03A11F00 opus_packet_has_lbrr
+        145   90 0359FED0 opus_packet_pad
+        146   91 03A13520 opus_packet_parse
+        147   92 0359FF00 opus_packet_unpad
+        148   93 03A12D50 opus_pcm_soft_clip
+        149   94 0359EEA0 opus_repacketizer_cat
+        150   95 0359EE70 opus_repacketizer_create
+        151   96 0359EE90 opus_repacketizer_destroy
+        152   97 0359F0A0 opus_repacketizer_get_nb_frames
+        153   98 0359EE50 opus_repacketizer_get_size
+        154   99 0359EE60 opus_repacketizer_init
+        155   9A 0359FDA0 opus_repacketizer_out
+        156   9B 0359FD60 opus_repacketizer_out_range
+        157   9C 029BDFE0 opus_strerror
+        158   9D 0149F460 sixel_allocator_calloc
+        159   9E 0149F5F0 sixel_allocator_free
+        160   9F 0149F3B0 sixel_allocator_malloc
+        161   A0 0149F1E0 sixel_allocator_new
+        162   A1 0149F530 sixel_allocator_realloc
+        163   A2 0149F2D0 sixel_allocator_ref
+        164   A3 0149F660 sixel_allocator_tests_main
+        165   A4 0149F310 sixel_allocator_unref
+        166   A5 014A00E0 sixel_dither_apply_palette
+        167   A6 0149F910 sixel_dither_create
+        168   A7 0149F940 sixel_dither_destroy
+        169   A8 0149FBA0 sixel_dither_get
+        170   A9 014A0060 sixel_dither_get_num_of_histgram_colors
+        171   AA 014A0050 sixel_dither_get_num_of_histogram_colors
+        172   AB 014A0040 sixel_dither_get_num_of_palette_colors
+        173   AC 014A0070 sixel_dither_get_palette
+        174   AD 0149FC10 sixel_dither_initialize
+        175   AE 0149F6D0 sixel_dither_new
+        176   AF 0149FA60 sixel_dither_ref
+        177   B0 014A00B0 sixel_dither_set_body_only
+        178   B1 014A00A0 sixel_dither_set_complexion_score
+        179   B2 014A0020 sixel_dither_set_diffusion_type
+        180   B3 014A00C0 sixel_dither_set_optimize_palette
+        181   B4 014A0080 sixel_dither_set_palette
+        182   B5 014A0010 sixel_dither_set_pixelformat
+        183   B6 014A00D0 sixel_dither_set_transparent
+        184   B7 014A0590 sixel_dither_tests_main
+        185   B8 0149FA70 sixel_dither_unref
+        186   B9 014A07F0 sixel_encode
+        187   BA 027A35B0 sixel_helper_compute_depth
+        188   BB 014A4B70 sixel_helper_format_error
+        189   BC 014A4B60 sixel_helper_get_additional_message
+        190   BD 027A35F0 sixel_helper_normalize_pixelformat
+        191   BE 014A4B20 sixel_helper_set_additional_message
+        192   BF 014A4E70 sixel_output_create
+        193   C0 014A4F70 sixel_output_destroy
+        194   C1 014A51B0 sixel_output_get_8bit_availability
+        195   C2 014A4D30 sixel_output_new
+        196   C3 014A5070 sixel_output_ref
+        197   C4 014A51C0 sixel_output_set_8bit_availability
+        198   C5 014A5210 sixel_output_set_encode_policy
+        199   C6 014A51D0 sixel_output_set_gri_arg_limit
+        200   C7 014A5200 sixel_output_set_palette_type
+        201   C8 014A51E0 sixel_output_set_penetrate_multiplexer
+        202   C9 014A51F0 sixel_output_set_skip_dcs_envelope
+        203   CA 014A5080 sixel_output_unref
+        204   CB 027A4800 sixel_pixelformat_tests_main
+        205   CC 027A8F30 sixel_quant_tests_main
+        206   CD 014A4CA0 sixel_status_tests_main
+LINK : warning LNK4078: multiple '.rodata' sections found with different attributes (C0000040)
+
+  Summary
+
+        1000 .buildid
+      C27000 .data
+        1000 .eh_fram
+       C3000 .pdata
+     14EB000 .rdata
+       4F000 .reloc
+       2D000 .rodata
+        2000 .rodata
+       43000 .rsrc
+     6014000 .text
+        1000 .tls

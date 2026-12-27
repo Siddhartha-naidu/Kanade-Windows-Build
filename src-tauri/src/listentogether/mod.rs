@@ -158,7 +158,7 @@ pub struct LtSession {
     inner: Arc<Mutex<Inner>>,
     sync_tx: mpsc::UnboundedSender<SyncCommand>,
     /// Bumped to cancel the running connection loop (leave / new connection).
-    gen: AtomicU64,
+    r#gen: AtomicU64,
 }
 
 impl LtSession {
@@ -175,7 +175,7 @@ impl LtSession {
             app,
             inner: Arc::new(Mutex::new(inner)),
             sync_tx,
-            gen: AtomicU64::new(0),
+            r#gen: AtomicU64::new(0),
         });
         (s, sync_rx)
     }
@@ -286,7 +286,7 @@ impl LtSession {
     /// Leave the room and tear down the connection.
     pub async fn leave(&self) {
         self.send(ClientMessage::LeaveRoom).await;
-        self.gen.fetch_add(1, Ordering::SeqCst); // cancel the connection loop
+        self.r#gen.fetch_add(1, Ordering::SeqCst); // cancel the connection loop
         self.inner.lock().await.reset_room();
         let _ = self.sync_tx.send(SyncCommand::Release);
         self.emit_state().await;
@@ -302,7 +302,7 @@ impl LtSession {
 
     async fn start(self: &Arc<Self>, initial: ClientMessage) {
         // Cancel any existing connection, reset, then spawn a fresh loop.
-        self.gen.fetch_add(1, Ordering::SeqCst);
+        self.r#gen.fetch_add(1, Ordering::SeqCst);
         {
             let mut inner = self.inner.lock().await;
             inner.reset_room();
@@ -310,18 +310,18 @@ impl LtSession {
             inner.requesting = true; // waiting for the room to materialize
         }
         self.emit_state().await;
-        let gen = self.gen.load(Ordering::SeqCst);
+        let r#gen = self.r#gen.load(Ordering::SeqCst);
         let me = self.clone();
         tokio::spawn(async move {
-            me.run(gen, initial).await;
+            me.run(r#gen, initial).await;
         });
     }
 
-    async fn run(self: Arc<Self>, gen: u64, initial: ClientMessage) {
+    async fn run(self: Arc<Self>, r#gen: u64, initial: ClientMessage) {
         let mut next_msg = initial;
         let mut attempt: u32 = 0;
         loop {
-            if self.gen.load(Ordering::SeqCst) != gen {
+            if self.r#gen.load(Ordering::SeqCst) != r#gen {
                 return;
             }
             let mut url = self.inner.lock().await.server_url.clone();
@@ -338,11 +338,11 @@ impl LtSession {
             match connect_ws(&url).await {
                 Ok(ws) => {
                     // A connect that outlived its cancellation must not touch shared state:
-                    // `leave()` and a second Host/Join click bump `gen`, but neither can interrupt
+                    // `leave()` and a second Host/Join click bump `r#gen`, but neither can interrupt
                     // an in-flight connect. Without this check a late arrival overwrites the live
                     // connection's `outbound` sender and re-sends its stale CreateRoom/JoinRoom on
                     // a second socket.
-                    if self.gen.load(Ordering::SeqCst) != gen {
+                    if self.r#gen.load(Ordering::SeqCst) != r#gen {
                         return;
                     }
                     attempt = 0;
@@ -386,7 +386,7 @@ impl LtSession {
                             biased;
                             next = read.next() => next,
                             _ = tokio::time::sleep(Duration::from_millis(500)) => {
-                                if self.gen.load(Ordering::SeqCst) != gen {
+                                if self.r#gen.load(Ordering::SeqCst) != r#gen {
                                     break;
                                 }
                                 // The server answers every ping, so this much silence is a dead
@@ -399,7 +399,7 @@ impl LtSession {
                                 continue;
                             }
                         };
-                        if self.gen.load(Ordering::SeqCst) != gen {
+                        if self.r#gen.load(Ordering::SeqCst) != r#gen {
                             break;
                         }
                         let Some(next) = next else { break }; // stream ended
@@ -421,7 +421,7 @@ impl LtSession {
                     }
                     ping.abort();
                     // Only if we still own the session: a newer connection may have replaced us.
-                    if self.gen.load(Ordering::SeqCst) == gen {
+                    if self.r#gen.load(Ordering::SeqCst) == r#gen {
                         self.inner.lock().await.outbound = None;
                     }
                     // Let the writer send what is queued and stop once the last sender is gone.
@@ -440,7 +440,7 @@ impl LtSession {
                 }
             }
 
-            if self.gen.load(Ordering::SeqCst) != gen {
+            if self.r#gen.load(Ordering::SeqCst) != r#gen {
                 return;
             }
             // Reconnect only if we were in a room (have a token). Fresh create/join that never
@@ -683,7 +683,7 @@ impl LtSession {
         if !notice.is_empty() {
             self.emit_notice(notice).await;
         }
-        self.gen.fetch_add(1, Ordering::SeqCst);
+        self.r#gen.fetch_add(1, Ordering::SeqCst);
         self.inner.lock().await.reset_room();
         let _ = self.sync_tx.send(SyncCommand::Release);
         self.emit_state().await;

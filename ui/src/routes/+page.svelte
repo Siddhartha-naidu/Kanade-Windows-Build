@@ -72,10 +72,10 @@
 	// above the feed. Tinted rather than outlined: a row of outlines was another dozen lines on a page
 	// that had too many (#319), and a tint of the foreground reads on the artwork and on a plain page.
 	const chipClass = (active: boolean) =>
-		`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
+		`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-medium ${
 			active
-				? 'bg-primary text-primary-foreground'
-				: 'bg-foreground/5 text-foreground/75 hover:bg-foreground/10 hover:text-foreground'
+				? 'glass-pill-active bg-primary text-primary-foreground'
+				: 'glass-pill bg-foreground/5 text-foreground/75 hover:bg-foreground/10 hover:text-foreground'
 		}`;
 
 	// The chips stay while a filter is on even when Edit home switched them off: "All" is the way out.

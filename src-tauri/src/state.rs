@@ -1291,7 +1291,7 @@ impl AppState {
             self.lt.suggest(song_to_track(&seed)).await;
             return;
         }
-        let gen = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        let r#gen = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
         let video_id = seed.video_id.clone();
         let sticky = self.sticky_shuffle();
 
@@ -1322,19 +1322,19 @@ impl AppState {
             q.radio = false;
             // Hold off the autoplay early trigger `start_current` is about to spawn: this queue is
             // one track long, so it would fetch the very radio being hydrated below (#255).
-            q.hydrating = (!no_radio).then_some(gen);
+            q.hydrating = (!no_radio).then_some(r#gen);
             // Shuffle carries into the new queue only when it's sticky (re-snapshotted after
             // radio hydration); otherwise a new context starts unshuffled.
             q.shuffle_orig = (sticky && shuffled).then(|| q.items.clone());
         }
 
-        if !self.start_current(gen).await {
-            self.end_hydration(gen).await;
+        if !self.start_current(r#gen).await {
+            self.end_hydration(r#gen).await;
             return;
         }
 
         if no_radio {
-            self.prime_lookahead(gen).await;
+            self.prime_lookahead(r#gen).await;
             return;
         }
 
@@ -1350,11 +1350,11 @@ impl AppState {
                 Some(&radio_id),
             )
             .await;
-        self.end_hydration(gen).await; // autoplay may top this queue up from here on
+        self.end_hydration(r#gen).await; // autoplay may top this queue up from here on
         match hydrated {
             Ok(next) => {
                 let mut q = self.queue.lock().await;
-                if self.generation.load(Ordering::SeqCst) != gen {
+                if self.generation.load(Ordering::SeqCst) != r#gen {
                     return; // superseded
                 }
                 // Deduped against the queue, not just against the seed: a carried manual add can
@@ -1405,7 +1405,7 @@ impl AppState {
             Err(e) => tracing::warn!(error = %e, "next() radio hydration failed"),
         }
 
-        self.prime_lookahead(gen).await;
+        self.prime_lookahead(r#gen).await;
     }
 
     /// Play a finite list of tracks (a playlist/album). `start` is the clicked track; `None`
@@ -1442,7 +1442,7 @@ impl AppState {
         let continuation = continuation.filter(|_| !is_mix(source_id.as_deref()));
         let sticky = self.sticky_shuffle();
         let position = self.current_position();
-        let gen = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        let r#gen = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
         let epoch = {
             let mut q = self.queue.lock().await;
             // Explicitly requested by a page Shuffle button, or already on and set to stick
@@ -1495,12 +1495,12 @@ impl AppState {
             q.epoch
         };
         // start_current emits now-playing + queue + persists; prime the gapless lookahead after.
-        if self.start_current(gen).await {
-            self.prime_lookahead(gen).await;
+        if self.start_current(r#gen).await {
+            self.prime_lookahead(r#gen).await;
         }
         if let Some(token) = continuation {
             let me = self.clone();
-            tokio::spawn(async move { me.fill_playlist(epoch, gen, token, Fill::Playing).await });
+            tokio::spawn(async move { me.fill_playlist(epoch, r#gen, token, Fill::Playing).await });
         }
     }
 
@@ -1664,12 +1664,12 @@ impl AppState {
     ///
     /// Guarded by `epoch` ([`QueueState::epoch`]): if the user starts something else mid-walk, the
     /// pages are dropped rather than appended to a queue they don't belong to. Skipping around
-    /// inside this queue doesn't stop it. `gen` is the load the walk started under, only for
+    /// inside this queue doesn't stop it. `r#gen` is the load the walk started under, only for
     /// priming. [`Fill`] says which queue the pages join.
     async fn fill_playlist(
         self: &std::sync::Arc<Self>,
         epoch: u64,
-        gen: u64,
+        r#gen: u64,
         mut token: String,
         fill: Fill,
     ) {
@@ -1737,8 +1737,8 @@ impl AppState {
             // ponytail: after a skip the walk stops re-priming, so a page that lands behind a
             // current track that was the last one gets no gapless handoff (the track-end fallback
             // loads it instead). Re-prime once the skip's load has settled if that gap matters.
-            if self.generation.load(Ordering::SeqCst) == gen {
-                self.prime_lookahead(gen).await;
+            if self.generation.load(Ordering::SeqCst) == r#gen {
+                self.prime_lookahead(r#gen).await;
             }
             match page.continuation {
                 Some(next) => token = next,
@@ -1781,7 +1781,7 @@ impl AppState {
             self.emit_guest_hint(); // guest playback is host-driven
             return;
         }
-        let gen = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        let r#gen = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
         {
             let mut q = self.queue.lock().await;
             if index >= q.items.len() {
@@ -1793,8 +1793,8 @@ impl AppState {
         // The next mpv tick is seconds away (a resolve has to finish first); until then
         // `current_position` would still report the outgoing track's position.
         self.latest_position.store(0f64.to_bits(), Ordering::SeqCst);
-        if self.start_current(gen).await {
-            self.prime_lookahead(gen).await;
+        if self.start_current(r#gen).await {
+            self.prime_lookahead(r#gen).await;
         }
     }
 
@@ -1830,9 +1830,9 @@ impl AppState {
             }
             q.lookahead_loaded = None;
         }
-        let gen = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
-        if self.start_current(gen).await {
-            self.prime_lookahead(gen).await;
+        let r#gen = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        if self.start_current(r#gen).await {
+            self.prime_lookahead(r#gen).await;
         }
     }
 
@@ -1908,16 +1908,16 @@ impl AppState {
             // MPRIS, Discord).
             let me = self.clone();
             tauri::async_runtime::spawn(async move {
-                let gen = me.generation.fetch_add(1, Ordering::SeqCst) + 1;
-                if me.extend_queue_radio(gen).await > 0 {
+                let r#gen = me.generation.fetch_add(1, Ordering::SeqCst) + 1;
+                if me.extend_queue_radio(r#gen).await > 0 {
                     {
                         let mut q = me.queue.lock().await;
                         let next = q.current + 1; // the first appended track
                         q.seek_to(next);
                         q.lookahead_loaded = None; // start_current's loadfile replaces mpv's playlist
                     }
-                    if me.start_current(gen).await {
-                        me.prime_lookahead(gen).await;
+                    if me.start_current(r#gen).await {
+                        me.prime_lookahead(r#gen).await;
                     }
                 } else {
                     tracing::info!("queue exhausted");
@@ -1939,7 +1939,7 @@ impl AppState {
             // into the gapless branch below — a phantom "now playing" over a silent player. If we
             // never primed this index, mpv cannot have advanced into it; load explicitly. Bump the
             // generation so any in-flight lookahead resolve discards itself (double-enqueue).
-            let gen = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+            let r#gen = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
             tracing::info!("no primed lookahead at track end — loading next explicitly");
             // start_current's loadfile *replaces* mpv's playlist, so whatever was recorded here is
             // gone either way — clear it like every other load path (play_index, on_track_failed,
@@ -1947,13 +1947,13 @@ impl AppState {
             // against an entry mpv no longer holds, and the next track end finds nothing to
             // advance into.
             self.queue.lock().await.lookahead_loaded = None;
-            if self.start_current(gen).await {
-                self.prime_lookahead(gen).await;
+            if self.start_current(r#gen).await {
+                self.prime_lookahead(r#gen).await;
             }
             return;
         }
         // mpv already advanced into the primed lookahead. Sync pointer + UI, prime the next.
-        let gen = self.generation.load(Ordering::SeqCst);
+        let r#gen = self.generation.load(Ordering::SeqCst);
         {
             let mut q = self.queue.lock().await;
             // `af` is global in mpv and the appended entry couldn't carry its own, so the new track
@@ -1978,7 +1978,7 @@ impl AppState {
         if let Some(item) = self.current_item().await {
             self.emit_now_playing(&item, "gapless");
             // Same as `start_current`: an autoplay-appended track carries no rating of its own.
-            self.refresh_rating(&item.video_id, gen);
+            self.refresh_rating(&item.video_id, r#gen);
         }
         self.emit_queue().await;
         self.persist_queue().await; // index advanced without an explicit load → persist it
@@ -1992,8 +1992,8 @@ impl AppState {
         // makes a superseded resolve discard itself, so it's safe to detach.
         let me = self.clone();
         tauri::async_runtime::spawn(async move {
-            me.prime_lookahead(gen).await;
-            me.extend_queue_radio(gen).await; // autoplay early trigger (no-op unless tail is near)
+            me.prime_lookahead(r#gen).await;
+            me.extend_queue_radio(r#gen).await; // autoplay early trigger (no-op unless tail is near)
         });
     }
 
@@ -2056,9 +2056,9 @@ impl AppState {
                     }
                 }
                 tracing::info!(video_id = %vid, "retrying failed track via fallback clients");
-                let gen = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
-                if self.start_current(gen).await {
-                    self.prime_lookahead(gen).await;
+                let r#gen = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+                if self.start_current(r#gen).await {
+                    self.prime_lookahead(r#gen).await;
                 }
                 return true;
             }
@@ -2113,12 +2113,12 @@ impl AppState {
 
     /// Resolve + load the current track into mpv (replace). Returns false if resolve failed or the
     /// request was superseded.
-    async fn start_current(self: &std::sync::Arc<Self>, gen: u64) -> bool {
+    async fn start_current(self: &std::sync::Arc<Self>, r#gen: u64) -> bool {
         // Resolve the current track, auto-skipping any that no client can play (dead / region-locked
         // videos — context/06 "no client could resolve") instead of stalling the queue on them.
         // Bounded: each failure advances current by one, so the loop terminates at the queue tail.
         let (mut item, data) = loop {
-            if self.generation.load(Ordering::SeqCst) != gen {
+            if self.generation.load(Ordering::SeqCst) != r#gen {
                 return false; // user moved on
             }
             let Some(item) = self.current_item().await else { return false };
@@ -2133,7 +2133,7 @@ impl AppState {
             // acting on the result: an abandoned failure would otherwise move `current` under the
             // track that's already playing and leave a stale error banner (nothing clears it, the
             // new track's now-playing fired before the banner appeared).
-            if self.generation.load(Ordering::SeqCst) != gen {
+            if self.generation.load(Ordering::SeqCst) != r#gen {
                 return false;
             }
             match resolved {
@@ -2194,7 +2194,7 @@ impl AppState {
                 }
             }
         };
-        if self.generation.load(Ordering::SeqCst) != gen {
+        if self.generation.load(Ordering::SeqCst) != r#gen {
             return false; // user moved on
         }
         // Resume a restored position, but only for the exact track it was saved against (any first
@@ -2258,7 +2258,7 @@ impl AppState {
         self.emit_now_playing(&item, &data.stream_client);
         // The rating just emitted is whatever the row was parsed with, which for a search result
         // or a radio track is nothing at all (issue #93). Ask.
-        self.refresh_rating(&item.video_id, gen);
+        self.refresh_rating(&item.video_id, r#gen);
         // We just told mpv to play, but its `pause` flag was already `false`, so no property event
         // will announce it (see `Player::is_playing`). Say so ourselves — otherwise MPRIS and
         // Discord never learn the track started. After `emit_now_playing`, so the new track is the
@@ -2270,7 +2270,7 @@ impl AppState {
         // lookahead can prime into the continuation. The near-tail guard inside makes this a
         // no-op for almost every track start. Detached — never on the caller's path.
         let me = self.clone();
-        tauri::async_runtime::spawn(async move { me.extend_queue_radio(gen).await });
+        tauri::async_runtime::spawn(async move { me.extend_queue_radio(r#gen).await });
         true
     }
 
@@ -2280,7 +2280,7 @@ impl AppState {
     /// still playing — deferring it to the track boundary pauses playback while the whole client
     /// waterfall fails again on the event pump (and used to wedge until a manual skip).
     /// ponytail: at most 3 removals per prime so a network outage can't eat the whole queue.
-    async fn prime_lookahead(self: &std::sync::Arc<Self>, gen: u64) {
+    async fn prime_lookahead(self: &std::sync::Arc<Self>, r#gen: u64) {
         // A guest plays whatever the host announces next, and a primed entry would let mpv move on
         // by itself into a track the room may not be playing.
         if self.lt.is_guest().await {
@@ -2310,7 +2310,7 @@ impl AppState {
             };
             match self.resolve(&next_video, next_upload, next_secs).await {
                 Ok(d) => {
-                    self.enqueue_lookahead(gen, next_idx, &next_video, d).await;
+                    self.enqueue_lookahead(r#gen, next_idx, &next_video, d).await;
                     return;
                 }
                 Err(e) => {
@@ -2323,7 +2323,7 @@ impl AppState {
                         return;
                     }
                     tracing::warn!(video_id = %next_video, error = %e, "lookahead resolve failed, dropping from queue");
-                    if self.generation.load(Ordering::SeqCst) != gen {
+                    if self.generation.load(Ordering::SeqCst) != r#gen {
                         return;
                     }
                     // The queue can shift under a resolve — only remove the slot if it still
@@ -2347,12 +2347,12 @@ impl AppState {
     /// Second half of [`Self::prime_lookahead`]: hand the resolved stream to mpv and record it.
     async fn enqueue_lookahead(
         self: &std::sync::Arc<Self>,
-        gen: u64,
+        r#gen: u64,
         next_idx: usize,
         next_video: &str,
         data: PlaybackData,
     ) {
-        if self.generation.load(Ordering::SeqCst) != gen {
+        if self.generation.load(Ordering::SeqCst) != r#gen {
             return;
         }
         let mut q = self.queue.lock().await;
@@ -2477,7 +2477,7 @@ impl AppState {
     ///
     /// Detached and doubly guarded: nothing waits on it, a skip during the round trip discards the
     /// answer (`generation`), and so does a rating the user set meanwhile (`rate_epoch`).
-    fn refresh_rating(self: &std::sync::Arc<Self>, video_id: &str, gen: u64) {
+    fn refresh_rating(self: &std::sync::Arc<Self>, video_id: &str, r#gen: u64) {
         // Signed out there is no rating to be wrong about, and a local file is not a videoId
         // YouTube has ever heard of.
         if !self.it.is_logged_in() || crate::local::is_local_song(video_id) {
@@ -2498,7 +2498,7 @@ impl AppState {
                 }
             };
             let Some(rating) = rating else { return };
-            if me.generation.load(Ordering::SeqCst) != gen
+            if me.generation.load(Ordering::SeqCst) != r#gen
                 || me.rate_epoch.load(Ordering::SeqCst) != epoch
             {
                 return;
@@ -2629,8 +2629,8 @@ impl AppState {
             // than leaving Skip a dead button. Still a no-op when autoplay is off, when the user is
             // a guest, or when the radio returns nothing: there genuinely is no next track then.
             None => {
-                let gen = self.generation.load(Ordering::SeqCst);
-                if self.extend_queue_radio(gen).await > 0 {
+                let r#gen = self.generation.load(Ordering::SeqCst);
+                if self.extend_queue_radio(r#gen).await > 0 {
                     let next = self.queue.lock().await.current + 1;
                     self.play_index(next).await;
                 }
@@ -2678,7 +2678,7 @@ impl AppState {
                 None => return false,
             }
         };
-        let gen = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        let r#gen = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
         let (video_id, position) = self.queue.lock().await.restore_context(prev);
         // `start_current` consumes this, and only for this exact track.
         if position > 1.0 {
@@ -2687,8 +2687,8 @@ impl AppState {
         // Same reason as `play_index`: until mpv ticks, `current_position` would still be
         // reporting the track we just left.
         self.latest_position.store(0f64.to_bits(), Ordering::SeqCst);
-        if self.start_current(gen).await {
-            self.prime_lookahead(gen).await;
+        if self.start_current(r#gen).await {
+            self.prime_lookahead(r#gen).await;
         }
         true
     }
@@ -2908,9 +2908,9 @@ impl AppState {
 
     /// Lift the hold `play_song` put on the autoplay trigger while it hydrated a radio, unless a
     /// newer queue has taken it over in the meantime (its own `play_song` clears it).
-    async fn end_hydration(&self, gen: u64) {
+    async fn end_hydration(&self, r#gen: u64) {
         let mut q = self.queue.lock().await;
-        if q.hydrating == Some(gen) {
+        if q.hydrating == Some(r#gen) {
             q.hydrating = None;
         }
     }
@@ -2921,14 +2921,14 @@ impl AppState {
     /// came from: playlist/album radio (`radio_seed`) or song radio seeded from the last track.
     /// Dedupes against the entire current queue; caps at `AUTOPLAY_BATCH` per hop. When the radio
     /// returns nothing new, playback later stops exactly as pre-autoplay (no retry loop).
-    async fn extend_queue_radio(self: &std::sync::Arc<Self>, gen: u64) -> usize {
+    async fn extend_queue_radio(self: &std::sync::Arc<Self>, r#gen: u64) -> usize {
         const AUTOPLAY_BATCH: usize = 20;
         if !self.autoplay_enabled() || self.lt.is_guest().await {
             return 0;
         }
         let (last_video, seed) = {
             let q = self.queue.lock().await;
-            if q.hydrating == Some(gen) {
+            if q.hydrating == Some(r#gen) {
                 // This queue's own `play_song` is already fetching its radio (#255). Keyed to the
                 // generation: a marker left by a queue that has since been replaced (`play_index`
                 // and the other load paths bump the generation without clearing it) must not stop
@@ -2961,7 +2961,7 @@ impl AppState {
                 return 0;
             }
         };
-        let added = self.absorb_radio(fresh, gen, &seed, AUTOPLAY_BATCH).await;
+        let added = self.absorb_radio(fresh, r#gen, &seed, AUTOPLAY_BATCH).await;
         if added > 0 {
             return added;
         }
@@ -2970,7 +2970,7 @@ impl AppState {
         // last track, which `fetch_radio` bounces through `automixPreviewVideoRenderer` into a
         // different mix. Once, only when the user actually blocks anyone, so an install that has
         // blocked nobody keeps today's exact behavior.
-        if self.generation.load(Ordering::SeqCst) != gen {
+        if self.generation.load(Ordering::SeqCst) != r#gen {
             return 0; // user moved on; a second fetch would be thrown away too
         }
         if crate::blocked::list(&self.db).is_empty() {
@@ -2980,7 +2980,7 @@ impl AppState {
         let Ok((fresh, seed)) = self.fetch_radio(Some(&last_video), &song_seed).await else {
             return 0;
         };
-        self.absorb_radio(fresh, gen, &seed, AUTOPLAY_BATCH).await
+        self.absorb_radio(fresh, r#gen, &seed, AUTOPLAY_BATCH).await
     }
 
     /// Append a fetched radio page to the tail of the queue and run the bookkeeping that follows.
@@ -2989,11 +2989,11 @@ impl AppState {
     async fn absorb_radio(
         self: &std::sync::Arc<Self>,
         fresh: Vec<SongItem>,
-        gen: u64,
+        r#gen: u64,
         seed: &str,
         cap: usize,
     ) -> usize {
-        if self.generation.load(Ordering::SeqCst) != gen {
+        if self.generation.load(Ordering::SeqCst) != r#gen {
             return 0; // user moved on while we fetched
         }
         // Switched off while we fetched: `autoplay_changed` has already cleared the tail, and
@@ -3035,7 +3035,7 @@ impl AppState {
             self.lt_broadcast_queue().await;
             // Appending at the tail never touches a primed lookahead slot; this covers the
             // "current was last, nothing was primed" case.
-            self.prime_lookahead(gen).await;
+            self.prime_lookahead(r#gen).await;
         }
         added
     }
@@ -3364,7 +3364,7 @@ impl AppState {
         // *live* position, not the stale one captured at join. context/19 §6.5.
         let t0 = std::time::Instant::now();
         // Bump the generation so any in-flight local resolve discards itself.
-        let gen = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        let r#gen = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
         {
             let mut q = self.queue.lock().await;
             let mut items = vec![track_to_song(&track)];
@@ -3394,7 +3394,7 @@ impl AppState {
                 return;
             }
         };
-        if self.generation.load(Ordering::SeqCst) != gen {
+        if self.generation.load(Ordering::SeqCst) != r#gen {
             return; // superseded by a newer sync
         }
         // The load lands on the live position directly (`start=`), so there is no blip of audio at
@@ -3456,7 +3456,7 @@ impl AppState {
             let st = tauri::Manager::state::<Arc<AppState>>(&self.app).inner().clone();
             let (id, secs) = (next.id.clone(), next.duration_ms / 1000);
             tauri::async_runtime::spawn(async move {
-                if st.generation.load(Ordering::SeqCst) == gen {
+                if st.generation.load(Ordering::SeqCst) == r#gen {
                     let _ = st.resolve(&id, false, secs).await;
                 }
             });
@@ -3602,14 +3602,14 @@ impl AppState {
         }
         self.emit_queue().await;
         self.persist_queue().await;
-        let gen = self.generation.load(Ordering::SeqCst);
-        self.prime_lookahead(gen).await;
+        let r#gen = self.generation.load(Ordering::SeqCst);
+        self.prime_lookahead(r#gen).await;
         // Un-shuffling can leave nothing upcoming — a full shuffled pass through an album drops
         // every heard track from the restored order. Autoplay's own triggers only fire on track
         // start / track end, so without this the queue panel shows no continuation (and the gapless
         // lookahead has nothing to prime) until the current song runs out. No-op unless the tail is
         // actually near.
-        self.extend_queue_radio(gen).await;
+        self.extend_queue_radio(r#gen).await;
         self.lt_broadcast_queue().await;
     }
 
@@ -3711,11 +3711,11 @@ impl AppState {
         if let Some(token) = continuation {
             // After `insert_queued`: an add to an empty queue starts playback, which bumps the
             // generation the walk primes under.
-            let gen = self.generation.load(Ordering::SeqCst);
+            let r#gen = self.generation.load(Ordering::SeqCst);
             let epoch = self.queue.lock().await.epoch;
             let me = self.clone();
             tokio::spawn(
-                async move { me.fill_playlist(epoch, gen, token, Fill::Queued(from)).await },
+                async move { me.fill_playlist(epoch, r#gen, token, Fill::Queued(from)).await },
             );
         }
     }
@@ -3986,8 +3986,8 @@ impl AppState {
     /// than when the next track starts and notices.
     pub async fn autoplay_changed(self: &std::sync::Arc<Self>, on: bool) {
         if on {
-            let gen = self.generation.load(Ordering::SeqCst);
-            self.extend_queue_radio(gen).await;
+            let r#gen = self.generation.load(Ordering::SeqCst);
+            self.extend_queue_radio(r#gen).await;
         } else {
             self.drop_upcoming(|item| item.autoplay).await;
         }

@@ -277,7 +277,7 @@ impl LastfmHandle {
         self.auth_gen.fetch_add(1, Ordering::SeqCst) + 1
     }
 
-    fn gen(&self) -> u64 {
+    fn r#gen(&self) -> u64 {
         self.auth_gen.load(Ordering::SeqCst)
     }
 }
@@ -790,7 +790,7 @@ pub async fn connect(state: Arc<AppState>) -> Result<(), String> {
                     (see https://www.last.fm/api/account/create)."
             .into());
     }
-    let gen = state.lastfm.bump_gen();
+    let r#gen = state.lastfm.bump_gen();
     let token = call("auth.getToken", vec![], false)
         .await
         .map_err(|e| format!("Last.fm: {}", e.message))?
@@ -804,7 +804,7 @@ pub async fn connect(state: Arc<AppState>) -> Result<(), String> {
     tauri::async_runtime::spawn(async move {
         for _ in 0..AUTH_POLL_TRIES {
             tokio::time::sleep(AUTH_POLL_EVERY).await;
-            if state.lastfm.gen() != gen {
+            if state.lastfm.r#gen() != r#gen {
                 return; // superseded by a newer connect, or a disconnect
             }
             let params = vec![("token".to_string(), token.clone())];
@@ -938,13 +938,13 @@ pub(crate) fn open_browser(url: &str) -> Result<(), String> {
     cmd.map_err(|e| format!("Couldn't open the browser: {e}"))
 }
 
-/// Only http(s), and re-serialised: the parser percent-encodes quotes, spaces and angle brackets,
+/// Only http(s) or upi, and re-serialised: the parser percent-encodes quotes, spaces and angle brackets,
 /// so what reaches the OS is a plain URL whatever the caller passed in.
 fn web_url(url: &str) -> Result<tauri::Url, String> {
     tauri::Url::parse(url)
         .ok()
-        .filter(|u| matches!(u.scheme(), "http" | "https"))
-        .ok_or_else(|| "only http(s) links".to_string())
+        .filter(|u| matches!(u.scheme(), "http" | "https" | "upi"))
+        .ok_or_else(|| "only http(s) or upi links".to_string())
 }
 
 /// Undo the AppImage's environment for a child process.

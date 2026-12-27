@@ -119,7 +119,7 @@ export const appearance = $state({
 	 *  lit backdrop, a full-height queue/lyrics column) became the default. A new key rather than
 	 *  `stagePlayer` flipped: that one was saved as `false` for everyone, so a new default would
 	 *  never have reached them. */
-	classicPlayer: false,
+	classicPlayer: true,
 	/**
 	 * The now-playing view carries queue and lyrics itself, as tabs, and the player bar's two
 	 * buttons switch between them while it's open. Off, those buttons only ever open the floating
@@ -129,7 +129,7 @@ export const appearance = $state({
 	/** Starting playback opens the now-playing view. Off, it plays and leaves you where you are (#64). */
 	openPlayerOnPlay: true,
 	/** Take the accent colour from the playing track's cover, crossfading on each change. */
-	artworkAccent: false,
+	artworkAccent: true,
 	/** Theater mode's second and third columns (#297). Sticky, like every view toggle. */
 	theaterLyrics: true,
 	theaterQueue: false,

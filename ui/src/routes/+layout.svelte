@@ -313,10 +313,25 @@
 			? ''
 			: 'rounded-[12px]'}"
 	>
+		<!-- App-wide ambient artwork-reactive backdrop so frosted glass surfaces refract live cover colours -->
+		<div class="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
+			<div
+				class="absolute inset-0 transition-colors duration-700"
+				style="background: radial-gradient(ellipse 80% 60% at 20% 0%, color-mix(in srgb, var(--primary) 18%, transparent), transparent 65%), radial-gradient(ellipse 70% 60% at 85% 95%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 65%);"
+			></div>
+			{#if playback.now?.thumbnail && appearance.artworkBackground}
+				<img
+					src={thumb(playback.now.thumbnail, 400)}
+					alt=""
+					class="h-full w-full scale-125 object-cover opacity-25 blur-[64px] saturate-150 transition-opacity duration-700"
+				/>
+				<div class="absolute inset-0 bg-background/55"></div>
+			{/if}
+		</div>
 		<ResizeBorders />
 		<Titlebar />
 		<!-- relative: the queue and lyrics panels are absolute overlays inside it (see QueuePanel). -->
-		<div class="relative flex min-h-0 flex-1">
+		<div class="relative z-10 flex min-h-0 flex-1">
 			<Sidebar />
 			<!-- dragScroll: dragging a card up to home's Shortcuts grid has to be possible from anywhere in
 			     the feed, so aiming at the top edge scrolls this container while the drag is in flight. -->
@@ -415,7 +430,7 @@
 	{#if updateState.available}
 		<div
 			transition:fly={{ y: 16, duration: 220, easing: cubicOut }}
-			class="pointer-events-auto fixed bottom-24 left-1/2 z-[100] flex -translate-x-1/2 items-center gap-3 rounded-lg border bg-card px-4 py-2 text-sm shadow-lg"
+			class="glass-surface pointer-events-auto fixed bottom-24 left-1/2 z-[100] flex -translate-x-1/2 items-center gap-3 rounded-xl border bg-card px-4 py-2 text-sm shadow-lg"
 		>
 			<span>{availableMessage(updateState.available)}</span>
 			{#if updateState.canInstall}
@@ -453,7 +468,7 @@
 		{@const t = ui.toast}
 		<div
 			transition:fly={{ y: 16, duration: 220, easing: cubicOut }}
-			class="fixed bottom-40 left-1/2 z-[100] flex -translate-x-1/2 items-center gap-2 rounded-lg border bg-card px-4 py-2 text-sm shadow-lg"
+			class="glass-surface fixed bottom-40 left-1/2 z-[100] flex -translate-x-1/2 items-center gap-2 rounded-xl border bg-card px-4 py-2 text-sm shadow-lg"
 		>
 			<!-- Three branches instead of a ternary on `icon`: HugeiconsIcon freezes `icon` at mount, so a
 			     new toast replacing a visible one would keep the old glyph. -->

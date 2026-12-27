@@ -33,7 +33,7 @@ Native desktop performance built with Rust and Tauri for Windows, macOS, and Lin
   <a href="https://tauri.app"><img src="https://img.shields.io/badge/Tauri-v2-FFC131?style=flat-square&logo=tauri&logoColor=white" alt="Tauri" /></a>
   <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Rust-stable-CE422B?style=flat-square&logo=rust&logoColor=white" alt="Rust" /></a>
   <a href="https://svelte.dev"><img src="https://img.shields.io/badge/Svelte-5-FF3E00?style=flat-square&logo=svelte&logoColor=white" alt="Svelte" /></a>
-  <a href="http://github.com/Siddhartha-naidu/Kanade-Windows-Build/issues"><img src="https://img.shields.io/github/stars/kanadehq/kanade?style=flat-square&color=ea580c" alt="Stars" /></a>
+  <a href="https://github.com/Siddhartha-naidu/Kanade-Windows-Build/issues"><img src="https://img.shields.io/github/stars/Siddhartha-naidu/Kanade-Windows-Build?style=flat-square&color=ea580c" alt="Stars" /></a>
 </p>
 
 <p align="center">
@@ -118,7 +118,7 @@ Kanade is a fast, lightweight desktop music player built with Rust, Tauri, and S
 
 ## Installation
 
-Download ready-to-run release binaries for your operating system from the **[Releases](http://github.com/Siddhartha-naidu/Kanade-Windows-Build/releases)** page.
+Download ready-to-run release binaries for your operating system from the **[Releases](https://github.com/Siddhartha-naidu/Kanade-Windows-Build/releases)** page.
 
 ### Linux
 
@@ -204,7 +204,7 @@ Before building Kanade, ensure you have the following installed on your system:
 
 1. **Clone the repository**:
    ```bash
-   git clone http://github.com/Siddhartha-naidu/Kanade-Windows-Build.git
+   git clone https://github.com/Siddhartha-naidu/Kanade-Windows-Build.git
    cd kanade
    ```
 

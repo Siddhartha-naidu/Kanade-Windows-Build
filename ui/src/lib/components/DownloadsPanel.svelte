@@ -41,7 +41,7 @@
 
 <aside
 	transition:fly={{ x: 32, duration: 220, easing: cubicOut }}
-	class="absolute inset-y-0 right-0 z-30 flex h-full w-84 max-w-[85vw] flex-col border-l bg-card/95 shadow-2xl backdrop-blur-md"
+	class="glass-panel absolute inset-y-0 right-0 z-30 flex h-full w-84 max-w-[85vw] flex-col border-l bg-card/95 shadow-2xl backdrop-blur-md"
 >
 	<!-- Header -->
 	<div class="flex items-center justify-between border-b px-4 py-3">

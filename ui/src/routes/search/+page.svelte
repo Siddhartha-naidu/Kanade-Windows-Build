@@ -305,10 +305,10 @@
 		playlists: t('common.playlists')
 	});
 	const chipClass = (active: boolean) =>
-		`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
+		`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-medium ${
 			active
-				? 'bg-primary text-primary-foreground'
-				: 'bg-foreground/5 text-foreground/75 hover:bg-foreground/10 hover:text-foreground'
+				? 'glass-pill-active bg-primary text-primary-foreground'
+				: 'glass-pill bg-foreground/5 text-foreground/75 hover:bg-foreground/10 hover:text-foreground'
 		}`;
 
 	// The field sits on the header's wash until it pins to the top, and only then needs a
@@ -395,7 +395,7 @@
 			<SearchSuggest
 				bind:value={query}
 				placeholder={t('common.search_placeholder')}
-				inputClass="h-12 rounded-full bg-card/80 pl-12 text-base shadow-sm md:text-base"
+				inputClass="glass-input h-12 rounded-full bg-card/80 pl-12 text-base shadow-sm md:text-base"
 				onpick={() => {
 					lastQuery = query;
 					noteSearch(query);

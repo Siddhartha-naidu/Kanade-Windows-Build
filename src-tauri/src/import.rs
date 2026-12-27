@@ -400,13 +400,13 @@ fn budget(state: &AppState) -> (i64, i64) {
 
 /// Wait until the next request to YouTube is welcome, or say why there won't be one. Every
 /// import request goes through here: the matching searches, the playlist writes, an update, a
-/// pasted Spotify link. `gen` ties the wait to a job, so a stopped import stops waiting.
-async fn before_youtube(state: &AppState, gen: Option<u64>, ask: Ask) -> Result<(), Halt> {
+/// pasted Spotify link. `r#gen` ties the wait to a job, so a stopped import stops waiting.
+async fn before_youtube(state: &AppState, r#gen: Option<u64>, ask: Ask) -> Result<(), Halt> {
     let check = || -> Result<(), Halt> {
         if let Some(until) = cooldown(state) {
             return Err(Halt::Cooldown(until));
         }
-        if gen.is_some_and(|g| !alive(g)) {
+        if r#gen.is_some_and(|g| !alive(g)) {
             return Err(Halt::Cancelled);
         }
         Ok(())
@@ -414,13 +414,13 @@ async fn before_youtube(state: &AppState, gen: Option<u64>, ask: Ask) -> Result<
     check()?;
     if ask == Ask::Search {
         while let Some(at) = over_budget(budget(state), now_secs()) {
-            if let Some(g) = gen {
+            if let Some(g) = r#gen {
                 set_waiting(state, g, Some(at));
             }
             tokio::time::sleep(Duration::from_secs(5)).await;
             check()?;
         }
-        if let Some(g) = gen {
+        if let Some(g) = r#gen {
             set_waiting(state, g, None);
         }
     }
@@ -448,17 +448,17 @@ async fn before_youtube(state: &AppState, gen: Option<u64>, ask: Ask) -> Result<
 /// video search answers nothing when the user hides music videos). Best first, at most six.
 async fn search(
     state: &AppState,
-    gen: Option<u64>,
+    r#gen: Option<u64>,
     src: &SourceTrack,
 ) -> Result<Vec<(f64, SongItem)>, Halt> {
     let client = metadata_client(state).map_err(Halt::Failed)?;
     let q = query(src);
     let mut out = Vec::new();
-    before_youtube(state, gen, Ask::Search).await?;
+    before_youtube(state, r#gen, Ask::Search).await?;
     let songs = state.it.search_songs(client, &q, false).await.map_err(|e| halt_for(state, e))?;
     rank(src, songs.items, &mut out);
     if out.iter().all(|(s, _)| *s < CHECK) {
-        before_youtube(state, gen, Ask::Search).await?;
+        before_youtube(state, r#gen, Ask::Search).await?;
         match state.it.search_videos(client, &q).await {
             Ok(r) => rank(src, r.items, &mut out),
             Err(e) if pushed_back(&e) => return Err(halt_for(state, e)),
@@ -620,7 +620,7 @@ struct Recent {
 }
 
 struct Job {
-    gen: u64,
+    r#gen: u64,
     phase: Phase,
     lists: Vec<Picked>,
     rows: Vec<Row>,
@@ -665,7 +665,7 @@ pub struct Snapshot {
 }
 
 impl Job {
-    fn new(gen: u64, lists: Vec<SourceList>) -> Job {
+    fn new(r#gen: u64, lists: Vec<SourceList>) -> Job {
         let mut rows: Vec<Row> = Vec::new();
         let mut index = HashMap::new();
         let lists = lists
@@ -695,7 +695,7 @@ impl Job {
             })
             .collect();
         Job {
-            gen,
+            r#gen,
             phase: Phase::Matching,
             lists,
             rows,
@@ -762,28 +762,28 @@ struct Importer {
     /// The last source read, kept until the next one so a failed import can be started again.
     pending: Option<spotify::Library>,
     job: Option<Job>,
-    gen: u64,
+    r#gen: u64,
 }
 
 // ponytail: one import per process, in a static rather than an AppState field. There is one
 // window and one dialog; a second concurrent import is refused (`busy`), not queued.
-static IMPORT: Mutex<Importer> = Mutex::new(Importer { pending: None, job: None, gen: 0 });
+static IMPORT: Mutex<Importer> = Mutex::new(Importer { pending: None, job: None, r#gen: 0 });
 
-/// Run `f` on the job if it is still generation `gen` and still running (not cancelled, not
+/// Run `f` on the job if it is still generation `r#gen` and still running (not cancelled, not
 /// replaced by a newer import).
-fn with_job<R>(gen: u64, f: impl FnOnce(&mut Job) -> R) -> Option<R> {
+fn with_job<R>(r#gen: u64, f: impl FnOnce(&mut Job) -> R) -> Option<R> {
     let mut g = IMPORT.lock().unwrap();
-    g.job.as_mut().filter(|j| j.gen == gen && j.running()).map(f)
+    g.job.as_mut().filter(|j| j.r#gen == r#gen && j.running()).map(f)
 }
 
-fn alive(gen: u64) -> bool {
-    with_job(gen, |_| ()).is_some()
+fn alive(r#gen: u64) -> bool {
+    with_job(r#gen, |_| ()).is_some()
 }
 
-fn emit(state: &AppState, gen: u64, force: bool) {
+fn emit(state: &AppState, r#gen: u64, force: bool) {
     let snapshot = {
         let mut g = IMPORT.lock().unwrap();
-        let Some(j) = g.job.as_mut().filter(|j| j.gen == gen) else {
+        let Some(j) = g.job.as_mut().filter(|j| j.r#gen == r#gen) else {
             return;
         };
         if !force && j.last_emit.is_some_and(|t| t.elapsed() < Duration::from_millis(250)) {
@@ -795,28 +795,28 @@ fn emit(state: &AppState, gen: u64, force: bool) {
     let _ = state.app.emit("import-progress", snapshot);
 }
 
-fn set_waiting(state: &AppState, gen: u64, until: Option<i64>) {
-    if with_job(gen, |j| std::mem::replace(&mut j.waiting_until, until) != until) == Some(true) {
-        emit(state, gen, true);
+fn set_waiting(state: &AppState, r#gen: u64, until: Option<i64>) {
+    if with_job(r#gen, |j| std::mem::replace(&mut j.waiting_until, until) != until) == Some(true) {
+        emit(state, r#gen, true);
     }
 }
 
-fn finish(state: &AppState, gen: u64, phase: Phase, message: Option<String>) {
-    if with_job(gen, |j| {
+fn finish(state: &AppState, r#gen: u64, phase: Phase, message: Option<String>) {
+    if with_job(r#gen, |j| {
         j.phase = phase;
         j.waiting_until = None;
         j.message = message;
     })
     .is_some()
     {
-        emit(state, gen, true);
+        emit(state, r#gen, true);
     }
 }
 
 /// End the job for a [`Halt`]. A cancelled one already says so.
-fn halt(state: &AppState, gen: u64, h: Halt) {
+fn halt(state: &AppState, r#gen: u64, h: Halt) {
     if !matches!(h, Halt::Cancelled) {
-        finish(state, gen, Phase::Failed, Some(h.code()));
+        finish(state, r#gen, Phase::Failed, Some(h.code()));
     }
 }
 
@@ -884,18 +884,18 @@ pub fn start(state: &Arc<AppState>, picked: Vec<usize>) -> Result<Snapshot, Stri
     }
     let lib = g.pending.as_ref().ok_or("nothing_read")?;
     let lists: Vec<SourceList> = picked.iter().filter_map(|&i| lib.lists.get(i).cloned()).collect();
-    let job = Job::new(g.gen + 1, lists);
-    g.gen += 1;
-    let gen = g.gen;
+    let job = Job::new(g.r#gen + 1, lists);
+    g.r#gen += 1;
+    let r#gen = g.r#gen;
     let snapshot = job.snapshot();
     g.job = Some(job);
     drop(g);
-    tauri::async_runtime::spawn(run_matching(Arc::clone(state), gen));
+    tauri::async_runtime::spawn(run_matching(Arc::clone(state), r#gen));
     Ok(snapshot)
 }
 
-async fn run_matching(state: Arc<AppState>, gen: u64) {
-    let todo: Vec<(usize, String, SourceTrack)> = with_job(gen, |j| {
+async fn run_matching(state: Arc<AppState>, r#gen: u64) {
+    let todo: Vec<(usize, String, SourceTrack)> = with_job(r#gen, |j| {
         j.rows
             .iter()
             .enumerate()
@@ -910,46 +910,46 @@ async fn run_matching(state: Arc<AppState>, gen: u64) {
     for (i, key, track) in todo {
         match cached(&state, &key) {
             Some(answer) => {
-                with_job(gen, |j| j.resolve(i, answer));
+                with_job(r#gen, |j| j.resolve(i, answer));
             }
             None => network.push((i, key, track)),
         }
     }
-    emit(&state, gen, true);
+    emit(&state, r#gen, true);
 
     let mut failures = 0;
     for (i, key, track) in network {
-        match search(&state, Some(gen), &track).await {
+        match search(&state, Some(r#gen), &track).await {
             Ok(ranked) => {
                 failures = 0;
                 let answer = classify(ranked);
                 remember(&state, &key, &answer, false);
-                with_job(gen, |j| j.resolve(i, answer));
+                with_job(r#gen, |j| j.resolve(i, answer));
             }
             Err(Halt::Failed(e)) => {
                 tracing::warn!(error = %e, "import: search failed");
                 failures += 1;
                 if failures >= 3 {
-                    return finish(&state, gen, Phase::Failed, Some(e));
+                    return finish(&state, r#gen, Phase::Failed, Some(e));
                 }
                 // Not remembered: a failed search is not an answer.
-                with_job(gen, |j| j.resolve(i, (Tier::Missing, None, Vec::new())));
+                with_job(r#gen, |j| j.resolve(i, (Tier::Missing, None, Vec::new())));
             }
-            Err(h) => return halt(&state, gen, h),
+            Err(h) => return halt(&state, r#gen, h),
         }
-        emit(&state, gen, false);
+        emit(&state, r#gen, false);
     }
 
-    let update = with_job(gen, |j| j.update_of.clone()).flatten();
+    let update = with_job(r#gen, |j| j.update_of.clone()).flatten();
     match update {
         Some(playlist_id) => {
-            with_job(gen, |j| j.phase = Phase::Creating);
-            emit(&state, gen, true);
-            run_update(state, gen, playlist_id).await;
+            with_job(r#gen, |j| j.phase = Phase::Creating);
+            emit(&state, r#gen, true);
+            run_update(state, r#gen, playlist_id).await;
         }
         None => {
-            if with_job(gen, |j| j.phase = Phase::Review).is_some() {
-                emit(&state, gen, true);
+            if with_job(r#gen, |j| j.phase = Phase::Review).is_some() {
+                emit(&state, r#gen, true);
             }
         }
     }
@@ -1015,11 +1015,11 @@ pub fn status() -> Option<Snapshot> {
 /// Stop a running import (what was written stays written), or put away a finished one.
 pub fn cancel(state: &AppState) {
     let mut g = IMPORT.lock().unwrap();
-    let gen = match g.job.as_mut() {
+    let r#gen = match g.job.as_mut() {
         Some(j) if j.running() => {
             j.phase = Phase::Cancelled;
             j.waiting_until = None;
-            j.gen
+            j.r#gen
         }
         _ => {
             g.job = None;
@@ -1027,7 +1027,7 @@ pub fn cancel(state: &AppState) {
         }
     };
     drop(g);
-    emit(state, gen, true);
+    emit(state, r#gen, true);
 }
 
 // --- creating ------------------------------------------------------------------------------------
@@ -1048,13 +1048,13 @@ pub fn create(state: &Arc<AppState>, opts: CreateOptions) -> Result<(), String> 
     if let Some(until) = cooldown(state).filter(|_| !local) {
         return Err(Halt::Cooldown(until).code());
     }
-    let gen = {
+    let r#gen = {
         let mut g = IMPORT.lock().unwrap();
         let j = g.job.as_mut().filter(|j| j.phase == Phase::Review).ok_or("gone")?;
         j.phase = Phase::Creating;
-        j.gen
+        j.r#gen
     };
-    tauri::async_runtime::spawn(run_create(Arc::clone(state), gen, opts.names, local));
+    tauri::async_runtime::spawn(run_create(Arc::clone(state), r#gen, opts.names, local));
     Ok(())
 }
 
@@ -1087,8 +1087,8 @@ fn songs_for(j: &Job, keys: &[String]) -> (Vec<SongItem>, usize) {
     (songs, missing)
 }
 
-async fn run_create(state: Arc<AppState>, gen: u64, names: HashMap<usize, String>, local: bool) {
-    let plan = with_job(gen, |j| {
+async fn run_create(state: Arc<AppState>, r#gen: u64, names: HashMap<usize, String>, local: bool) {
+    let plan = with_job(r#gen, |j| {
         let mut plan = Vec::new();
         for (i, l) in j.lists.iter().enumerate() {
             let (songs, missing) = songs_for(j, &l.keys);
@@ -1125,17 +1125,17 @@ async fn run_create(state: Arc<AppState>, gen: u64, names: HashMap<usize, String
     let Some(plan) = plan else {
         return;
     };
-    emit(&state, gen, true);
+    emit(&state, r#gen, true);
 
     for p in plan {
         if !p.songs.is_empty() {
-            match make_playlist(&state, gen, &p.name, &p.songs, local).await {
+            match make_playlist(&state, r#gen, &p.name, &p.songs, local).await {
                 Ok((id, added)) => {
                     // On the account the cover is three more requests to YouTube (the upload),
                     // so it waits its turn like any write, and is skipped rather than pushed
                     // through a cooldown.
                     if let Some(url) = &p.cover {
-                        if local || before_youtube(&state, Some(gen), Ask::Write).await.is_ok() {
+                        if local || before_youtube(&state, Some(r#gen), Ask::Write).await.is_ok() {
                             set_cover(&state, &id, url).await;
                         }
                     }
@@ -1151,15 +1151,15 @@ async fn run_create(state: Arc<AppState>, gen: u64, names: HashMap<usize, String
                         missing: p.missing + p.songs.len() - added,
                         removed: 0,
                     };
-                    with_job(gen, |j| j.results.push(result));
+                    with_job(r#gen, |j| j.results.push(result));
                 }
-                Err(h) => return halt(&state, gen, h),
+                Err(h) => return halt(&state, r#gen, h),
             }
         }
-        with_job(gen, |j| j.step.0 += 1);
-        emit(&state, gen, true);
+        with_job(r#gen, |j| j.step.0 += 1);
+        emit(&state, r#gen, true);
     }
-    finish(&state, gen, Phase::Done, None);
+    finish(&state, r#gen, Phase::Done, None);
 }
 
 /// Add `ids` to an account playlist, answering the ones that went in. YouTube applies a batch
@@ -1168,7 +1168,7 @@ async fn run_create(state: Arc<AppState>, gen: u64, names: HashMap<usize, String
 /// expired session stops it at once.
 async fn add_all(
     state: &AppState,
-    gen: Option<u64>,
+    r#gen: Option<u64>,
     playlist_id: &str,
     ids: &[String],
 ) -> Result<Vec<String>, Halt> {
@@ -1176,7 +1176,7 @@ async fn add_all(
     let mut added = Vec::new();
     let mut todo: VecDeque<&[String]> = ids.chunks(100).collect();
     while let Some(piece) = todo.pop_front() {
-        before_youtube(state, gen, Ask::Write).await?;
+        before_youtube(state, r#gen, Ask::Write).await?;
         match state.it.playlist_add_many(client, playlist_id, piece).await {
             Ok(()) => added.extend_from_slice(piece),
             Err(e) if pushed_back(&e) || matches!(e, innertube::Error::SessionExpired) => {
@@ -1198,7 +1198,7 @@ async fn add_all(
 /// Create the playlist and fill it. Answers the browse id the UI opens and how many went in.
 async fn make_playlist(
     state: &Arc<AppState>,
-    gen: u64,
+    r#gen: u64,
     name: &str,
     songs: &[SongItem],
     local: bool,
@@ -1218,11 +1218,11 @@ async fn make_playlist(
         return Ok((format!("{LOCAL_PLAYLIST_PREFIX}{id}"), rows.len()));
     }
     let client = metadata_client(state).map_err(Halt::Failed)?;
-    before_youtube(state, Some(gen), Ask::Write).await?;
+    before_youtube(state, Some(r#gen), Ask::Write).await?;
     let id = state.it.create_playlist(client, name).await.map_err(|e| halt_for(state, e))?;
     let browse_id = format!("VL{id}");
     let ids: Vec<String> = songs.iter().map(|s| s.video_id.clone()).collect();
-    let added = add_all(state, Some(gen), &browse_id, &ids).await?;
+    let added = add_all(state, Some(r#gen), &browse_id, &ids).await?;
     state.db.set_playlist_tracks(&browse_id, &added);
     Ok((browse_id, added.len()))
 }
@@ -1319,14 +1319,14 @@ pub async fn update(state: &Arc<AppState>, playlist_id: String) -> Result<Snapsh
     if g.job.as_ref().is_some_and(Job::running) {
         return Err("busy".into());
     }
-    g.gen += 1;
-    let mut job = Job::new(g.gen, vec![list]);
+    g.r#gen += 1;
+    let mut job = Job::new(g.r#gen, vec![list]);
     job.update_of = Some(playlist_id);
-    let gen = g.gen;
+    let r#gen = g.r#gen;
     let snapshot = job.snapshot();
     g.job = Some(job);
     drop(g);
-    tauri::async_runtime::spawn(run_matching(Arc::clone(state), gen));
+    tauri::async_runtime::spawn(run_matching(Arc::clone(state), r#gen));
     Ok(snapshot)
 }
 
@@ -1334,7 +1334,7 @@ pub async fn update(state: &Arc<AppState>, playlist_id: String) -> Result<Snapsh
 /// `set_video_id` a removal needs; for a playlist on this machine, the row id).
 async fn current_rows(
     state: &AppState,
-    gen: u64,
+    r#gen: u64,
     playlist_id: &str,
 ) -> Result<Vec<(String, String)>, Halt> {
     if is_local_playlist(playlist_id) {
@@ -1354,7 +1354,7 @@ async fn current_rows(
     }
     let client = metadata_client(state).map_err(Halt::Failed)?;
     // Reads, so paced like the searches, and the same budget.
-    before_youtube(state, Some(gen), Ask::Search).await?;
+    before_youtube(state, Some(r#gen), Ask::Search).await?;
     let page =
         state.it.playlist(client, playlist_id, None).await.map_err(|e| halt_for(state, e))?;
     let mut out: Vec<(String, String)> = Vec::new();
@@ -1364,7 +1364,7 @@ async fn current_rows(
     push(&mut out, page.items);
     let mut token = page.continuation;
     while let Some(next) = token.take() {
-        before_youtube(state, Some(gen), Ask::Search).await?;
+        before_youtube(state, Some(r#gen), Ask::Search).await?;
         let more =
             state.it.playlist_continuation(client, &next).await.map_err(|e| halt_for(state, e))?;
         push(&mut out, more.items);
@@ -1375,27 +1375,27 @@ async fn current_rows(
 
 /// Apply an update: append what is new on Spotify, take out what left it. Spotify reordering
 /// its playlist is not mirrored, and neither is anything the user added here by hand.
-async fn run_update(state: Arc<AppState>, gen: u64, playlist_id: String) {
+async fn run_update(state: Arc<AppState>, r#gen: u64, playlist_id: String) {
     let Some(old) = source(&state, &playlist_id) else {
-        return finish(&state, gen, Phase::Failed, Some("gone".into()));
+        return finish(&state, r#gen, Phase::Failed, Some("gone".into()));
     };
-    let Some((name, new_keys, songs, missing)) = with_job(gen, |j| {
+    let Some((name, new_keys, songs, missing)) = with_job(r#gen, |j| {
         let l = &j.lists[0];
         let (songs, missing) = songs_for(j, &l.keys);
         (l.name.clone(), l.keys.clone(), songs, missing)
     }) else {
         return;
     };
-    let current = match current_rows(&state, gen, &playlist_id).await {
+    let current = match current_rows(&state, r#gen, &playlist_id).await {
         Ok(rows) => rows,
-        Err(h) => return halt(&state, gen, h),
+        Err(h) => return halt(&state, r#gen, h),
     };
     let have: HashSet<&str> = current.iter().map(|(v, _)| v.as_str()).collect();
     let old_keys: HashSet<&str> = old.keys.iter().map(String::as_str).collect();
     let kept: HashSet<&str> = new_keys.iter().map(String::as_str).collect();
 
     // New on Spotify and not here already, in Spotify's order.
-    let add: Vec<SongItem> = with_job(gen, |j| {
+    let add: Vec<SongItem> = with_job(r#gen, |j| {
         let mut seen = HashSet::new();
         new_keys
             .iter()
@@ -1423,11 +1423,11 @@ async fn run_update(state: Arc<AppState>, gen: u64, playlist_id: String) {
     let applied = if is_local_playlist(&playlist_id) {
         apply_local(&state, &playlist_id, &add, &remove).map_err(Halt::Failed)
     } else {
-        apply_account(&state, gen, &playlist_id, &add, &remove).await
+        apply_account(&state, r#gen, &playlist_id, &add, &remove).await
     };
     let added = match applied {
         Ok(n) => n,
-        Err(h) => return halt(&state, gen, h),
+        Err(h) => return halt(&state, r#gen, h),
     };
     save_source(&state, &playlist_id, &old.url, &new_keys);
     let result = ListResult {
@@ -1439,8 +1439,8 @@ async fn run_update(state: Arc<AppState>, gen: u64, playlist_id: String) {
         missing,
         removed: remove.len(),
     };
-    with_job(gen, |j| j.results.push(result));
-    finish(&state, gen, Phase::Done, None);
+    with_job(r#gen, |j| j.results.push(result));
+    finish(&state, r#gen, Phase::Done, None);
 }
 
 fn apply_local(
@@ -1475,7 +1475,7 @@ fn apply_local(
 
 async fn apply_account(
     state: &AppState,
-    gen: u64,
+    r#gen: u64,
     playlist_id: &str,
     add: &[SongItem],
     remove: &[(String, String)],
@@ -1485,7 +1485,7 @@ async fn apply_account(
     let remove: Vec<(String, String)> =
         remove.iter().filter(|(_, h)| !h.is_empty()).cloned().collect();
     if !remove.is_empty() {
-        before_youtube(state, Some(gen), Ask::Write).await?;
+        before_youtube(state, Some(r#gen), Ask::Write).await?;
         state
             .it
             .playlist_remove_many(client, playlist_id, &remove)
@@ -1496,7 +1496,7 @@ async fn apply_account(
         }
     }
     let ids: Vec<String> = add.iter().map(|s| s.video_id.clone()).collect();
-    let added = add_all(state, Some(gen), playlist_id, &ids).await?;
+    let added = add_all(state, Some(r#gen), playlist_id, &ids).await?;
     for v in &added {
         state.db.add_playlist_track(playlist_id, v);
     }

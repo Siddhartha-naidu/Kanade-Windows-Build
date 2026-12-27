@@ -429,7 +429,7 @@ pub fn run() {
         *LAUNCH_ARGS.lock().unwrap() =
             std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
     }
-    std::env::set_var(RESTARTED_ENV, "1");
+    unsafe { std::env::set_var(RESTARTED_ENV, "1"); }
 
     // Two separate NVIDIA/WebKitGTK failures, two separate variables. Neither substitutes for
     // the other, which is the mistake ee48c55 made.

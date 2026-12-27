@@ -34,7 +34,6 @@
 	import { LEVELS as ZOOM_LEVELS, setZoom, zoom } from "$lib/zoom.svelte";
 	import { playback, toast } from "$lib/player.svelte";
 	import { thumb } from "$lib/thumb";
-	import { appIcon, chooseAppIcon } from "$lib/appicon.svelte";
 	import { t, type TranslationKey } from "$lib/i18n.svelte";
 	import {
 		THEMES,
@@ -253,34 +252,6 @@
 			} catch (e) {
 				toast.error(String(e));
 			}
-		}
-	}
-
-	// --- App icon ---------------------------------------------------------------------------------
-	async function pickAppIcon() {
-		try {
-			const picked = await open({
-				title: t("settings.themes.app_icon_dialog"),
-				filters: [
-					{
-						name: t("settings.themes.app_icon_filter"),
-						extensions: ["png"],
-					},
-				],
-			});
-			if (typeof picked !== "string") return;
-			await chooseAppIcon(picked);
-			toast.success(t("toasts.app_icon_set"));
-		} catch (e) {
-			toast.error(String(e));
-		}
-	}
-
-	async function resetAppIcon() {
-		try {
-			await chooseAppIcon(null);
-		} catch (e) {
-			toast.error(String(e));
 		}
 	}
 
@@ -870,17 +841,5 @@
 				</button>
 			</div>
 		{/each}
-	</div>
-{/snippet}
-
-{#snippet appIconButtons()}
-	<div class="flex shrink-0 items-center gap-2">
-		<img src={appIcon.src} alt="" class="size-7 rounded" />
-		<Button variant="outline" size="sm" onclick={pickAppIcon}
-			>{t("settings.themes.app_icon_pick")}</Button
-		>
-		<Button variant="ghost" size="sm" onclick={resetAppIcon}
-			>{t("common.reset")}</Button
-		>
 	</div>
 {/snippet}

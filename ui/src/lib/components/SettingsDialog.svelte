@@ -14,7 +14,13 @@
 		DiscordIcon,
 		LastFmIcon,
 		Globe02Icon,
-		ArrowDown01Icon
+		ArrowDown01Icon,
+		GithubIcon,
+		LinkSquare02Icon,
+		FavouriteIcon,
+		Wallet01Icon,
+		Tick02Icon,
+		UserIcon
 	} from '@hugeicons/core-free-icons';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
@@ -69,7 +75,7 @@
 	const GROUP = 'mb-7 last:mb-1';
 	const LABEL =
 		'mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground';
-	const CARD = 'divide-y divide-border/60 overflow-hidden rounded-xl border bg-card';
+	const CARD = 'glass-card divide-y divide-border/60 overflow-hidden rounded-xl border bg-card';
 
 	let tab = $state<TabId>('general');
 	const currentTab = $derived(TABS.find((tb) => tb.id === tab) ?? TABS[0]);
@@ -157,6 +163,20 @@
 		}
 	}
 
+	let avatarFailed = $state(false);
+	let upiCopied = $state(false);
+	let upiTimer: ReturnType<typeof setTimeout> | undefined;
+
+	async function copyUpi() {
+		await copyText('siddhartha@fam');
+		upiCopied = true;
+		toast.success('UPI ID copied!');
+		clearTimeout(upiTimer);
+		upiTimer = setTimeout(() => {
+			upiCopied = false;
+		}, 2000);
+	}
+
 	async function saveDiagnostics() {
 		diagError = '';
 		try {
@@ -185,7 +205,7 @@
 				version,
 				system
 			});
-			await api.openExternal(`https://github.com/kanadehq/kanade/issues/new?${q}`);
+			await api.openExternal(`https://github.com/Siddhartha-naidu/Kanade-Windows-Build/issues/new?${q}`);
 		} catch (e) {
 			diagError = String(e);
 		}
@@ -673,6 +693,135 @@
 								{t('settings.about.description')}
 							</p>
 						</div>
+
+						<section class={GROUP}>
+							<h3 class={LABEL}>App Developer</h3>
+							<div class={CARD}>
+								<div class="flex items-center justify-between gap-4 px-4 py-3.5">
+									<div class="flex min-w-0 items-center gap-3">
+										<div
+											class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-primary/12"
+										>
+											{#if !avatarFailed}
+												<img
+													src="https://github.com/Siddhartha-naidu.png"
+													alt="Myla Siddhartha Naidu"
+													class="h-full w-full object-cover"
+													onerror={() => (avatarFailed = true)}
+												/>
+											{:else}
+												<HugeiconsIcon icon={UserIcon} class="h-5 w-5 text-primary" />
+											{/if}
+										</div>
+										<div class="min-w-0">
+											<p class="truncate text-sm font-semibold">Myla Siddhartha Naidu</p>
+											<p class="text-xs text-muted-foreground">App Developer</p>
+										</div>
+									</div>
+									<button
+										type="button"
+										onclick={() =>
+											api
+												.openExternal('https://github.com/Siddhartha-naidu')
+												.catch((e) => toast.error(String(e)))}
+										class="glass-pill inline-flex shrink-0 cursor-pointer items-center gap-2 px-3 py-1.5 text-xs font-medium"
+									>
+										<HugeiconsIcon icon={GithubIcon} class="h-4 w-4" />
+										<span>Siddhartha-naidu</span>
+										<HugeiconsIcon icon={LinkSquare02Icon} class="h-3.5 w-3.5 opacity-70" />
+									</button>
+								</div>
+
+								<button
+									type="button"
+									onclick={() =>
+										api
+											.openExternal('https://github.com/Siddhartha-naidu/Kanade_Android')
+											.catch((e) => toast.error(String(e)))}
+									class="flex w-full cursor-pointer items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-foreground/5"
+								>
+									<div class="flex min-w-0 items-center gap-3">
+										<HugeiconsIcon icon={GithubIcon} class="h-4 w-4 shrink-0 text-muted-foreground" />
+										<div class="min-w-0">
+											<p class="text-sm font-medium">Kanade Android</p>
+											<p class="truncate text-xs text-muted-foreground">
+												Siddhartha-naidu/Kanade_Android
+											</p>
+										</div>
+									</div>
+									<HugeiconsIcon
+										icon={LinkSquare02Icon}
+										class="h-4 w-4 shrink-0 text-muted-foreground"
+									/>
+								</button>
+
+								<button
+									type="button"
+									onclick={() =>
+										api
+											.openExternal('https://github.com/Siddhartha-naidu/Kanade-Windows-Build')
+											.catch((e) => toast.error(String(e)))}
+									class="flex w-full cursor-pointer items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-foreground/5"
+								>
+									<div class="flex min-w-0 items-center gap-3">
+										<HugeiconsIcon icon={GithubIcon} class="h-4 w-4 shrink-0 text-muted-foreground" />
+										<div class="min-w-0">
+											<p class="text-sm font-medium">Kanade Windows</p>
+											<p class="truncate text-xs text-muted-foreground">
+												Siddhartha-naidu/Kanade-Windows-Build
+											</p>
+										</div>
+									</div>
+									<HugeiconsIcon
+										icon={LinkSquare02Icon}
+										class="h-4 w-4 shrink-0 text-muted-foreground"
+									/>
+								</button>
+
+								<div class="flex items-center justify-between gap-4 px-4 py-3">
+									<div class="flex min-w-0 items-center gap-3">
+										<HugeiconsIcon
+											icon={FavouriteIcon}
+											class="h-4 w-4 shrink-0 text-primary"
+										/>
+										<div class="min-w-0">
+											<p class="text-sm font-medium">Support / UPI</p>
+											<p class="truncate font-mono text-xs text-muted-foreground">
+												siddhartha@fam
+											</p>
+										</div>
+									</div>
+									<div class="flex shrink-0 items-center gap-2">
+										<button
+											type="button"
+											onclick={copyUpi}
+											class="glass-pill inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+										>
+											{#if upiCopied}
+												<HugeiconsIcon icon={Tick02Icon} class="h-3.5 w-3.5 text-primary" />
+												<span>UPI ID copied!</span>
+											{:else}
+												<HugeiconsIcon icon={Copy01Icon} class="h-3.5 w-3.5" />
+												<span>Copy UPI</span>
+											{/if}
+										</button>
+										<button
+											type="button"
+											onclick={() =>
+												api
+													.openExternal(
+														'upi://pay?pa=siddhartha@fam&pn=Myla%20Siddhartha%20Naidu&cu=INR'
+													)
+													.catch((e) => toast.error(String(e)))}
+											class="glass-pill-active inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+										>
+											<HugeiconsIcon icon={Wallet01Icon} class="h-3.5 w-3.5" />
+											<span>Pay</span>
+										</button>
+									</div>
+								</div>
+							</div>
+						</section>
 
 						<section class={GROUP}>
 							<h3 class={LABEL}>{t('settings.sections.updates')}</h3>
