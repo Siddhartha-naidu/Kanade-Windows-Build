@@ -1,3 +1,12 @@
+```text
+██╗  ██╗ █████╗ ███╗   ██╗ █████╗ ██████╗ ███████╗
+██║ ██╔╝██╔══██╗████╗  ██║██╔══██╗██╔══██╗██╔════╝
+█████╔╝ ███████║██╔██╗ ██║███████║██║  ██║█████╗  
+██╔═██╗ ██╔══██║██║╚██╗██║██╔══██║██║  ██║██╔══╝  
+██║  ██╗██║  ██║██║ ╚████║██║  ██║██████╔╝███████╗
+╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝  ╚═╝╚═════╝ ╚══════╝
+```
+
 # Kanade
 
 <p align="center">
@@ -9,7 +18,7 @@
 <p align="center">
 Stream anything from YouTube. Download high-quality offline tracks. Manage your local library.<br/>
 No subscriptions. No advertisements. Zero telemetry. 100% private.<br/>
-Native desktop performance built with Rust and Tauri for Windows, macOS, and Linux.
+Native desktop performance built with Rust and Tauri for Windows.
 </p>
 
 <p align="center">
@@ -106,7 +115,7 @@ Kanade is a fast, lightweight desktop music player built with Rust, Tauri, and S
 - Interactive listening analytics powered by LayerChart: daily listening trends, top artists, and top tracks.
 
 ### Desktop Integration and Customization
-- Native Linux MPRIS2 D-Bus interface (org.mpris.MediaPlayer2.kanade) for playerctl, GNOME, KDE, and lockscreen controls.
+- Windows System Media Transport Controls (SMTC) and Taskbar thumbnail toolbar integration.
 - Discord Rich Presence: displays active track, artist, elapsed time, and artwork.
 - Last.fm and ListenBrainz scrobbling support with real-time Now Playing status.
 - System tray minimization with quick playback menu.
@@ -118,38 +127,7 @@ Kanade is a fast, lightweight desktop music player built with Rust, Tauri, and S
 
 ## Installation
 
-Download ready-to-run release binaries for your operating system from the **[Releases](https://github.com/Siddhartha-naidu/Kanade-Windows-Build/releases)** page.
-
-### Linux
-
-Kanade offers native packages for major distributions as well as a standalone AppImage:
-
-**Universal AppImage (Any Linux distribution)**:
-Standalone, self-contained binary with built-in updater. No root access required:
-```bash
-chmod +x kanade_<version>_amd64.AppImage
-./kanade_<version>_amd64.AppImage
-```
-
-**Arch Linux / Manjaro / EndeavourOS (`.pkg.tar.zst`)**:
-Native pacman package with desktop shortcut and icon integration:
-```bash
-sudo pacman -U ./kanade_<version>-1-x86_64.pkg.tar.zst
-```
-
-**Debian / Ubuntu / Linux Mint (`.deb`)**:
-```bash
-sudo apt install ./kanade_<version>_amd64.deb
-```
-
-**Fedora / RHEL / openSUSE (`.rpm`)**:
-```bash
-# Fedora / RHEL:
-sudo dnf install ./kanade_<version>.x86_64.rpm
-
-# openSUSE:
-sudo zypper install ./kanade_<version>.x86_64.rpm
-```
+Download ready-to-run Windows release binaries from the **[Releases](https://github.com/Siddhartha-naidu/Kanade-Windows-Build/releases)** page.
 
 ### Windows
 
@@ -157,80 +135,62 @@ Kanade provides an interactive NSIS setup installer as well as a standalone MSI 
 
 - **NSIS Setup Installer (`.exe`)**:
   Recommended for desktop users. Download `kanade_<version>_x64-setup.exe` and run the installer. It configures Start Menu shortcuts, desktop icons, and automated self-updates.
-  
-```
-kanade_<version>_x64-setup.exe
-```
-  
+
+  ```
+  kanade_<version>_x64-setup.exe
+  ```
+
+- **MSI Installer (`.msi`)**:
+  Standard Windows Installer package (`kanade_<version>_x64_en-US.msi`) for enterprise or scriptable deployments.
 
 ## Building from Source
 
-### Prerequisites
+### Prerequisites (Windows)
 
-Before building Kanade, ensure you have the following installed on your system:
+Before building Kanade on Windows, ensure you have the following installed on your system:
 
 - **Node.js** (v18 or higher) and **npm**
-- **Rust** (stable toolchain):
-  ```bash
-  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-  ```
+- **Rust** (`stable-msvc` toolchain via `rustup`) and **Visual Studio Build Tools** (Desktop development with C++)
+- **WebView2 Runtime** (pre-installed on Windows 10/11)
 - **Tauri CLI v2**:
-  ```bash
+  ```powershell
   cargo install tauri-cli --version "^2"
   ```
-
-#### Platform Dependencies(Currently an Windows Version of kanade is released other OS versions will be released soon)
-
-- **Debian / Ubuntu / Linux Mint**:
-  ```bash
-  sudo apt install libmpv-dev libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libssl-dev libdbus-1-dev libayatana-appindicator3-dev ffmpeg
-  ```
-- **Arch Linux / Manjaro**:
-  ```bash
-  sudo pacman -S mpv webkit2gtk-4.1 gtk3 librsvg openssl dbus libayatana-appindicator ffmpeg
-  ```
-- **Fedora / RHEL**:
-  ```bash
-  sudo dnf install mpv-libs-devel webkit2gtk4.1-devel gtk3-devel librsvg2-devel openssl-devel dbus-devel libappindicator-gtk3-devel ffmpeg
-  ```
-- **macOS**:
-  ```bash
-  brew install mpv ffmpeg
-  ```
+- **libmpv & FFmpeg**: Download/configure automatically via `node scripts/setup-deps.js` (or see [docs/BUILD-PLATFORMS.md](docs/BUILD-PLATFORMS.md)).
 
 ---
 
 ### Step-by-Step Instructions
 
 1. **Clone the repository**:
-   ```bash
+   ```powershell
    git clone https://github.com/Siddhartha-naidu/Kanade-Windows-Build.git
-   cd kanade
+   cd Kanade-Windows-Build
    ```
 
 2. **Install frontend dependencies**:
-   ```bash
+   ```powershell
    cd ui
    npm install
    cd ..
    ```
 
-3. **Fetch the FFmpeg audio sidecar**:
-   ```bash
-   node scripts/setup-ffmpeg.mjs
+3. **Fetch Windows audio dependencies (FFmpeg / libmpv)**:
+   ```powershell
+   node scripts/setup-deps.js
    ```
 
 4. **Start in development mode (`cargo tauri dev`)**:
-   ```bash
+   ```powershell
    cargo tauri dev
    ```
-   This automatically compiles the Rust backend, starts the Vite frontend dev server with hot module replacement (HMR), and launches the native desktop window.
+   This automatically compiles the Rust backend, starts the Vite frontend dev server with hot module replacement (HMR), and launches the native Windows app.
 
 5. **Build release bundles (`cargo tauri build`)**:
-   ```bash
+   ```powershell
    cargo tauri build
    ```
-   Production packages (AppImage, deb, rpm, exe, or dmg depending on your OS) will be generated in `target/release/bundle/`.
+   Windows installers (`.exe` NSIS setup and `.msi` package) will be generated in `target/release/bundle/`.
 
 ---
 
@@ -252,14 +212,14 @@ Kanade is architected as a modular workspace powered by a high-performance Rust 
 | **Audio Core** | `libmpv2` / `libmpv-sys` (in-process C FFI) | Low-latency native audio playback, 10-band software EQ, gapless transitions, EBU R128 loudness normalization |
 | **Stream Extraction** | Custom `innertube` crate (Rust) | Native YouTube Music client built on `reqwest` (with `rustls-tls`, gzip, and brotli compression) |
 | **BotGuard & PoToken** | `rustypipe-botguard` (V8 / Deno Core) | Minimal-DOM JavaScript runtime for cipher parsing and Proof-of-Origin token generation to prevent 403 stream throttling |
-| **Stream Proxy** | Hyper (HTTP/1.1 Loopback Server) | High-throughput local loopback HTTP server for streaming music videos and audio to WebKitGTK and WebView2 |
+| **Stream Proxy** | Hyper (HTTP/1.1 Loopback Server) | High-throughput local loopback HTTP server for streaming music videos and audio to WebView2 |
 | **Local Database** | SQLite (`rusqlite` bundled) | Fast, zero-dependency embedded relational database storing offline libraries, playlists, listening stats, and history |
 | **Audio Metadata** | Lofty 0.22 | Fast in-process audio tag reader and writer supporting ID3v2, Vorbis Comments, and MP4 tags without external CLI processes |
 | **Audio Transcoding** | FFmpeg / FFprobe | High-quality audio encoding (MP3, Opus, M4A) and audio waveform preview generation |
 | **Romanization Engine** | Lindera (IPADIC) + WanaKana + Pinyin | In-memory Japanese morphological tokenizer and Pinyin transliterator for synchronized lyrics and song metadata |
-| **Desktop Media Controls** | Souvlaki + Zbus 5 | Cross-platform hardware media key bindings and native Linux MPRIS2 D-Bus interface (`org.mpris.MediaPlayer2.kanade`) |
+| **Desktop Media Controls** | Souvlaki | Hardware media key bindings and Windows SMTC integration |
 | **Windows Integration** | Win32 API (`windows` crate) | Windows Taskbar thumbnail toolbar, HWND window styling, and System Media Transport Controls (SMTC) |
-| **Desktop Notifications** | `notify-rust` + `objc2` | Native desktop track-change notifications across Linux (D-Bus), Windows (WinRT), and macOS |
+| **Desktop Notifications** | Windows Toast / WinRT | Native Windows track-change notifications |
 | **Discord Rich Presence** | `discord-rich-presence` | Real-time Now Playing status, elapsed track time, and album artwork synchronization over local IPC socket |
 | **Scrobbling** | Last.fm & ListenBrainz APIs | Automated scrobbling and real-time Now Playing tracking via signed API payloads |
 | **Social Listening** | `listen-protocol` crate (WebSocket) | Real-time synchronized playback and group listening over secure WebSockets (`tokio-tungstenite`) |
